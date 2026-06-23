@@ -1,0 +1,10 @@
+build/
+cmake-build-*/
+lob_simulator
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.zip
+.DS_Store
