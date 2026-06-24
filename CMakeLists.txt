@@ -5,3 +5,8 @@ project(lob_simulator LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 
 include_directories(include)
+
+add_executable(lob_simulator
+    src/main.cpp
+    src/order_book.cpp
+)
