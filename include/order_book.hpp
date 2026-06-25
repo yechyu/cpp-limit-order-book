@@ -4,6 +4,7 @@
 #include "order.hpp"
 #include <deque>
 #include <map>
+#include <unordered_map>
 #include <vector>
 
 namespace lob {
@@ -34,8 +35,14 @@ private:
     using BidBook = std::map<Price, PriceLevel, std::greater<>>;
     using AskBook = std::map<Price, PriceLevel, std::less<>>;
 
+    struct IndexEntry {
+        Side side{};
+        Price price{};
+    };
+
     void processLimit(Order order);
     void processMarket(Order order);
+    void processCancel(OrderId id);
 
     void matchBuy(OrderNode& incoming);
     void matchSell(OrderNode& incoming);
@@ -45,6 +52,7 @@ private:
     BidBook bids_;
     AskBook asks_;
 
+    std::unordered_map<OrderId, IndexEntry> index_;
     std::vector<Trade> trades_;
 };
 

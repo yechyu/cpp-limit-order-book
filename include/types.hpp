@@ -10,6 +10,6 @@ using Quantity = std::uint32_t;
 using Timestamp = std::uint64_t;
 
 enum class Side { Buy, Sell };
-enum class OrderType { Limit, Market };
+enum class OrderType { Limit, Market, Cancel };
 
 }

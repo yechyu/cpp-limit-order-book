@@ -8,6 +8,7 @@ void OrderBook::submit(const Order& order) {
     switch(order.type) {
         case OrderType::Limit: processLimit(order); break;
         case OrderType::Market: processMarket(order); break;
+        case OrderType::Cancel: processCancel(order.cancelTarget); break;
     }
 }
 
@@ -20,17 +21,7 @@ void OrderBook::clearRecentTrades() {
 }
 
 std::size_t OrderBook::restingOrderCount() const {
-    std::size_t count{};
-
-    for (const auto& [price, level] : bids_) {
-        count += level.queue.size();
-    }
-
-    for (const auto& [price, level] : asks_) {
-        count += level.queue.size();
-    }
-
-    return count;
+    return index_.size();
 }
 
 void OrderBook::processLimit(Order order) {
@@ -49,6 +40,43 @@ void OrderBook::processMarket(Order order) {
     else matchSell(node);
 }
 
+void OrderBook::processCancel(OrderId id) {
+    auto it = index_.find(id);
+    if (it == index_.end()) {
+        return;
+    }
+
+    if (it->second.side == Side::Buy) {
+        auto level = bids_.find(it->second.price);
+        if (level == bids_.end()) {
+            return;
+        }
+
+        for (auto &o : level->second.queue) {
+            if (o.id == id) {
+                level->second.volume -= o.quantity;
+                o.quantity = 0;
+                break;
+            }
+        }
+    } else {
+        auto level = asks_.find(it->second.price);
+        if (level == asks_.end()) {
+            return;
+        }
+
+        for (auto &o : level->second.queue) {
+            if (o.id == id) {
+                level->second.volume -= o.quantity;
+                o.quantity = 0;
+                break;
+            }
+        }
+    }
+
+    index_.erase(it);
+}
+
 void OrderBook::addResting(const OrderNode& node) {
     if (node.side == Side::Buy) {
         auto &level = bids_[node.price];
@@ -59,6 +87,8 @@ void OrderBook::addResting(const OrderNode& node) {
         level.queue.push_back(node);
         level.volume += node.quantity;
     }
+
+    index_[node.id] = {node.side, node.price};
 }
 
 void OrderBook::matchBuy(OrderNode& incoming) {
@@ -83,6 +113,7 @@ void OrderBook::matchBuy(OrderNode& incoming) {
             trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
 
             if (rest.quantity == 0) {
+                index_.erase(rest.id);
                 queue.pop_front();
             }
         }
@@ -113,6 +144,7 @@ void OrderBook::matchSell(OrderNode& incoming) {
             trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
 
             if (rest.quantity == 0) {
+                index_.erase(rest.id);
                 queue.pop_front();
             }
         }

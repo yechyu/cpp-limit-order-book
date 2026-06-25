@@ -11,6 +11,7 @@ struct Order {
     Price price{};
     Quantity quantity{};
     Timestamp timestamp{};
+    OrderId cancelTarget{};
 };
 
 struct Trade {
