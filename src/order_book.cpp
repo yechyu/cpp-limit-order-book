@@ -30,6 +30,15 @@ std::size_t OrderBook::restingOrderCount() const {
     return count;
 }
 
+void OrderBook::processLimit(Order order) {
+    OrderNode node{order.id, order.side, order.price, order.quantity, order.timestamp};
+
+    if (order.side == Side::Buy) matchBuy(node);
+    else matchSell(node);
+
+    if (node.quantity > 0) addResting(node);
+}
+
 void OrderBook::addResting(const OrderNode& node) {
     if (node.side == Side::Buy) {
         auto &level = bids_[node.price];
@@ -39,6 +48,66 @@ void OrderBook::addResting(const OrderNode& node) {
         auto &level = asks_[node.price];
         level.queue.push_back(node);
         level.volume += node.quantity;
+    }
+}
+
+void OrderBook::matchBuy(OrderNode& incoming) {
+    while (incoming.quantity && !asks_.empty()) {
+        auto best = asks_.begin();
+        if (best->first > incoming.price) break;
+
+        auto &queue = best->second.queue;
+
+        while (incoming.quantity && !queue.empty()) {
+            auto &rest = queue.front();
+
+            if (rest.quantity == 0) {
+                queue.pop_front();
+                continue;
+            }
+
+            Quantity traded = std::min(incoming.quantity, rest.quantity);
+            incoming.quantity -= traded;
+            rest.quantity -= traded;
+
+            trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
+
+            if (rest.quantity == 0) {
+                queue.pop_front();
+            }
+        }
+
+        if (queue.empty()) asks_.erase(best);
+    }
+}
+
+void OrderBook::matchSell(OrderNode& incoming) {
+    while (incoming.quantity && !bids_.empty()) {
+        auto best = bids_.begin();
+        if (best->first < incoming.price) break;
+
+        auto &queue = best->second.queue;
+
+        while (incoming.quantity && !queue.empty()) {
+            auto &rest = queue.front();
+
+            if (rest.quantity == 0) {
+                queue.pop_front();
+                continue;
+            }
+
+            Quantity traded = std::min(incoming.quantity, rest.quantity);
+            incoming.quantity -= traded;
+            rest.quantity -= traded;
+
+            trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
+
+            if (rest.quantity == 0) {
+                queue.pop_front();
+            }
+        }
+
+        if (queue.empty()) bids_.erase(best);
     }
 }
 

@@ -34,6 +34,11 @@ private:
     using BidBook = std::map<Price, PriceLevel, std::greater<>>;
     using AskBook = std::map<Price, PriceLevel, std::less<>>;
 
+    void processLimit(Order order);
+
+    void matchBuy(OrderNode& incoming);
+    void matchSell(OrderNode& incoming);
+
     void addResting(const OrderNode& node);
 
     BidBook bids_;
