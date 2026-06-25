@@ -35,6 +35,7 @@ private:
     using AskBook = std::map<Price, PriceLevel, std::less<>>;
 
     void processLimit(Order order);
+    void processMarket(Order order);
 
     void matchBuy(OrderNode& incoming);
     void matchSell(OrderNode& incoming);

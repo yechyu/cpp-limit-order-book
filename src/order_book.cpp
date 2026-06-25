@@ -5,7 +5,10 @@
 namespace lob {
 
 void OrderBook::submit(const Order& order) {
-    processLimit(order);
+    switch(order.type) {
+        case OrderType::Limit: processLimit(order); break;
+        case OrderType::Market: processMarket(order); break;
+    }
 }
 
 const std::vector<Trade>& OrderBook::recentTrades() const {
@@ -39,6 +42,13 @@ void OrderBook::processLimit(Order order) {
     if (node.quantity > 0) addResting(node);
 }
 
+void OrderBook::processMarket(Order order) {
+    OrderNode node{order.id, order.side, order.price, order.quantity, order.timestamp};
+
+    if (order.side == Side::Buy) matchBuy(node);
+    else matchSell(node);
+}
+
 void OrderBook::addResting(const OrderNode& node) {
     if (node.side == Side::Buy) {
         auto &level = bids_[node.price];
@@ -54,7 +64,7 @@ void OrderBook::addResting(const OrderNode& node) {
 void OrderBook::matchBuy(OrderNode& incoming) {
     while (incoming.quantity && !asks_.empty()) {
         auto best = asks_.begin();
-        if (best->first > incoming.price) break;
+        if (incoming.price && best->first > incoming.price) break;
 
         auto &queue = best->second.queue;
 
@@ -84,7 +94,7 @@ void OrderBook::matchBuy(OrderNode& incoming) {
 void OrderBook::matchSell(OrderNode& incoming) {
     while (incoming.quantity && !bids_.empty()) {
         auto best = bids_.begin();
-        if (best->first < incoming.price) break;
+        if (incoming.price && best->first < incoming.price) break;
 
         auto &queue = best->second.queue;
 
