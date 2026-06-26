@@ -9,6 +9,7 @@ namespace lob {
 struct BenchmarkResult {
     std::size_t orders{};
     double seconds{};
+    double throughput{};
 };
 
 class Benchmark {

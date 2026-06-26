@@ -23,6 +23,7 @@ BenchmarkResult Benchmark::run(std::size_t nOrders, std::uint64_t seed) {
     BenchmarkResult r;
     r.orders = nOrders;
     r.seconds = seconds;
+    r.throughput = seconds > 0.0 ? static_cast<double>(nOrders) / seconds : 0.0;
 
     return r;
 }
