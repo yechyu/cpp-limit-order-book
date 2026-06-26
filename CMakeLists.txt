@@ -10,4 +10,5 @@ add_executable(lob_simulator
     src/main.cpp
     src/order_book.cpp
     src/generator.cpp
+    src/benchmark.cpp
 )
