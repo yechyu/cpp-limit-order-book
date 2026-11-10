@@ -12,6 +12,7 @@ public:
     explicit RandomOrderGenerator(std::uint64_t seed);
 
     std::vector<Order> generate(std::size_t n);
+    std::vector<Order> generateMixed(std::size_t n);
 
 private:
     Order next();

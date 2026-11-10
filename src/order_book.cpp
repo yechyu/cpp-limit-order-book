@@ -1,8 +1,45 @@
 
 #include "order_book.hpp"
 #include <algorithm>
+#include <iterator>
+#include <utility>
 
 namespace lob {
+
+OrderBook::OrderBook(const OrderBook& other)
+    : bids_(other.bids_), asks_(other.asks_), trades_(other.trades_) {
+    rebuildIndex();
+}
+
+OrderBook& OrderBook::operator=(const OrderBook& other) {
+    if (this != &other) {
+        OrderBook copy(other);
+        swap(copy);
+    }
+    return *this;
+}
+
+void OrderBook::swap(OrderBook& other) noexcept {
+    bids_.swap(other.bids_);
+    asks_.swap(other.asks_);
+    index_.swap(other.index_);
+    trades_.swap(other.trades_);
+}
+
+void OrderBook::rebuildIndex() {
+    index_.clear();
+    const auto addLevels = [this](auto& levels) {
+        for (auto& [price, level] : levels) {
+            (void)price;
+            for (auto order = level.queue.begin(); order != level.queue.end(); ++order) {
+                index_.emplace(order->id, IndexEntry{&level, order});
+            }
+        }
+    };
+    addLevels(bids_);
+    addLevels(asks_);
+}
+
 
 void OrderBook::submit(const Order& order) {
     switch(order.type) {
@@ -41,54 +78,33 @@ void OrderBook::processMarket(Order order) {
 }
 
 void OrderBook::processCancel(OrderId id) {
-    auto it = index_.find(id);
-    if (it == index_.end()) {
-        return;
+    const auto found = index_.find(id);
+    if (found == index_.end()) return;
+
+    // Map nodes and list iterators remain stable when unrelated orders arrive.
+    // Remove the order immediately; matching never has to sweep tombstones.
+    auto& level = *found->second.level;
+    const auto order = found->second.order;
+    const auto side = order->side;
+    const auto price = order->price;
+    level.volume -= order->quantity;
+    level.queue.erase(order);
+    index_.erase(found);
+    if (level.queue.empty()) {
+        if (side == Side::Buy) bids_.erase(price);
+        else asks_.erase(price);
     }
-
-    if (it->second.side == Side::Buy) {
-        auto level = bids_.find(it->second.price);
-        if (level == bids_.end()) {
-            return;
-        }
-
-        for (auto &o : level->second.queue) {
-            if (o.id == id) {
-                level->second.volume -= o.quantity;
-                o.quantity = 0;
-                break;
-            }
-        }
-    } else {
-        auto level = asks_.find(it->second.price);
-        if (level == asks_.end()) {
-            return;
-        }
-
-        for (auto &o : level->second.queue) {
-            if (o.id == id) {
-                level->second.volume -= o.quantity;
-                o.quantity = 0;
-                break;
-            }
-        }
-    }
-
-    index_.erase(it);
 }
 
 void OrderBook::addResting(const OrderNode& node) {
-    if (node.side == Side::Buy) {
-        auto &level = bids_[node.price];
+    const auto add = [this, &node](auto& levels) {
+        auto& level = levels[node.price];
         level.queue.push_back(node);
         level.volume += node.quantity;
-    } else {
-        auto &level = asks_[node.price];
-        level.queue.push_back(node);
-        level.volume += node.quantity;
-    }
-
-    index_[node.id] = {node.side, node.price};
+        index_[node.id] = {&level, std::prev(level.queue.end())};
+    };
+    if (node.side == Side::Buy) add(bids_);
+    else add(asks_);
 }
 
 void OrderBook::matchBuy(OrderNode& incoming) {
@@ -101,14 +117,10 @@ void OrderBook::matchBuy(OrderNode& incoming) {
         while (incoming.quantity && !queue.empty()) {
             auto &rest = queue.front();
 
-            if (rest.quantity == 0) {
-                queue.pop_front();
-                continue;
-            }
-
             Quantity traded = std::min(incoming.quantity, rest.quantity);
             incoming.quantity -= traded;
             rest.quantity -= traded;
+            best->second.volume -= traded;
 
             trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
 
@@ -132,14 +144,10 @@ void OrderBook::matchSell(OrderNode& incoming) {
         while (incoming.quantity && !queue.empty()) {
             auto &rest = queue.front();
 
-            if (rest.quantity == 0) {
-                queue.pop_front();
-                continue;
-            }
-
             Quantity traded = std::min(incoming.quantity, rest.quantity);
             incoming.quantity -= traded;
             rest.quantity -= traded;
+            best->second.volume -= traded;
 
             trades_.push_back({incoming.id, rest.id, rest.price, traded, incoming.ts});
 

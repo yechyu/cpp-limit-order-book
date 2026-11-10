@@ -2,7 +2,7 @@
 #pragma once
 
 #include "order.hpp"
-#include <deque>
+#include <list>
 #include <map>
 #include <unordered_map>
 #include <vector>
@@ -11,6 +11,12 @@ namespace lob {
 
 class OrderBook {
 public:
+    OrderBook() = default;
+    OrderBook(const OrderBook& other);
+    OrderBook& operator=(const OrderBook& other);
+    OrderBook(OrderBook&&) noexcept = default;
+    OrderBook& operator=(OrderBook&&) noexcept = default;
+
     void submit(const Order& order);
 
     const std::vector<Trade>& recentTrades() const;
@@ -28,7 +34,7 @@ private:
     };
 
     struct PriceLevel {
-        std::deque<OrderNode> queue;
+        std::list<OrderNode> queue;
         Quantity volume{};
     };
 
@@ -36,10 +42,12 @@ private:
     using AskBook = std::map<Price, PriceLevel, std::less<>>;
 
     struct IndexEntry {
-        Side side{};
-        Price price{};
+        PriceLevel* level{};
+        std::list<OrderNode>::iterator order;
     };
 
+    void rebuildIndex();
+    void swap(OrderBook& other) noexcept;
     void processLimit(Order order);
     void processMarket(Order order);
     void processCancel(OrderId id);
