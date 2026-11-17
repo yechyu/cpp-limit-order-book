@@ -1,0 +1,16 @@
+I refs:        265,428,035
+I1  misses:          2,196
+LLi misses:          2,090
+I1  miss rate:        0.00%
+LLi miss rate:        0.00%
+D refs:         76,485,804  (43,156,750 rd   + 33,329,054 wr)
+D1  misses:        639,978  (    12,756 rd   +    627,222 wr)
+LLd misses:        634,118  (     7,699 rd   +    626,419 wr)
+D1  miss rate:         0.8% (       0.0%     +        1.9%  )
+LLd miss rate:         0.8% (       0.0%     +        1.9%  )
+LL refs:           642,174  (    14,952 rd   +    627,222 wr)
+LL misses:         636,208  (     9,789 rd   +    626,419 wr)
+LL miss rate:          0.2% (       0.0%     +        1.9%  )
+Branches:       17,925,002  (17,919,714 cond +      5,288 ind)
+Mispredicts:       405,112  (   403,933 cond +      1,179 ind)
+Mispred rate:          2.3% (       2.3%     +       22.3%   )
