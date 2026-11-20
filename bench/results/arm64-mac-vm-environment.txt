@@ -1,0 +1,8 @@
+Rerun of bench/compare_engines.py (--runs 5 --cpu 1) on the same code as the x86 results.
+Machine: MacBook Air (Apple Silicon), inside a Linux VM, aarch64, 4 vCPU, ~3 GB RAM.
+Compiler: g++ 11.4.0, -std=c++20 -O3 -DNDEBUG (direct build, no CMake).
+Tests: order_book_tests and hot_path_alloc_tests passed (flat engine 0 heap allocations vs 1,248,855 baseline).
+Note: the ARM virtual timer ticks at ~24 MHz (~42 ns), so per-operation latency figures here are quantised and
+the VM adds tail noise. Use throughput ratios from this run; latency percentiles come from the x86 run.
+Old committed engine (fd032cb), limit-only workload, same VM: 12.6M/s @1M orders, 8.8M/s @5M, 7.1M/s @20M
+(50M did not fit in VM memory).

@@ -1,0 +1,33 @@
+run 1 done
+run 2 done
+run 3 done
+run 4 done
+run 5 done
+case,metric,flat_median,list_median,flat_over_list
+cancel_depth,cancel_live@16/front,42,83,0.506
+cancel_depth,cancel_live@16/middle,42,83,0.506
+cancel_depth,cancel_live@16/tail,42,83,0.506
+cancel_depth,cancel_live@256/front,42,42,1.000
+cancel_depth,cancel_live@256/middle,42,42,1.000
+cancel_depth,cancel_live@256/tail,42,42,1.000
+cancel_depth,cancel_live@4096/front,42,84,0.500
+cancel_depth,cancel_live@4096/middle,42,84,0.500
+cancel_depth,cancel_live@4096/tail,42,84,0.500
+cancel_depth,match_after_cancelled_prefix@16/tail,42,84,0.500
+cancel_depth,match_after_cancelled_prefix@256/tail,42,84,0.500
+cancel_depth,match_after_cancelled_prefix@4096/tail,83,84,0.988
+live_256x16,cancel_p99_ns,83,84,0.988
+live_256x16,limit_p99_ns,84,84,1.000
+live_256x16,market_p99_ns,84,125,0.672
+live_256x16,resting_orders,8192,8192,1.000
+live_256x16,throughput,7.47047e+07,2.58126e+07,2.894
+live_64x1024,cancel_p99_ns,209,375,0.557
+live_64x1024,limit_p99_ns,125,209,0.598
+live_64x1024,market_p99_ns,84,125,0.672
+live_64x1024,resting_orders,131072,131072,1.000
+live_64x1024,throughput,4.30123e+07,1.43017e+07,3.007
+simulator_limit,throughput,2.08349e+07,1.12175e+07,1.857
+simulator_mixed,p50_ns,42,83,0.506
+simulator_mixed,p999_ns,542,584,0.928
+simulator_mixed,p99_ns,125,250,0.500
+simulator_mixed,throughput,2.8824e+07,1.47886e+07,1.949
